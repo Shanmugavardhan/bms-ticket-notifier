@@ -7,5 +7,14 @@ wheels/
 *.egg-info
 
 # Virtual environments
-.venv
+.venv/
+venv/
 .env
+
+# Runtime / Browser / Logs / Scratch
+bms_user_data/
+*.log
+temp.html
+page_content.html
+scratch/
+Webshare *.txt

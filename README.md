@@ -1,69 +1,29 @@
-# BMS Ticket Notifier
+# BookMyShow Ticket Notifier & Auto-Booker
 
-Automatically monitors [BookMyShow](https://in.bookmyshow.com) for ticket availability and sends you an email alert when something changes.
+This project contains scripts to scrape BookMyShow seat layouts in real-time and automate the booking flow using Playwright when tickets become available.
 
-Runs every n minutes via GitHub Actions. (You can set it via cron jobs, tho GH Actions doesn't kick in accurately)
+## Prerequisites
 
-## How It Works
+To bypass Cloudflare anti-bot protections and ensure that BookMyShow recognizes the session as a legitimate human user (already logged in with OTP), the automated booking script (`book_seats.py`) is designed to hijack an active instance of the **Brave Browser**.
 
-1. Fetches showtimes from the BookMyShow API for a given movie URL
-2. Compares results with the previous check (stored in `bms_state.json`)
-3. Sends an HTML email via [Resend](https://resend.com) if anything changed (new shows, dates opening, availability updates)
-
-## Setup
-
-### 1. Fork this repository
-
-### 2. Set GitHub Secrets
-
-Go to **Settings → Secrets and variables → Actions** and add:
-
-| Secret | Description |
-|--------|-------------|
-| `RESEND_API_KEY` | API key from [resend.com](https://resend.com) |
-| `RESEND_FROM_EMAIL` | Email address to send notifications (use your own domain email or anything@resend.dev) |
-| `RESEND_TO_EMAIL` | Email address to receive notifications |
-
-### 3. Set GitHub Variables
-
-Go to **Settings → Secrets and variables → Actions → Variables** and add:
-
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `BMS_URL` | BookMyShow ticket page URL | `https://in.bookmyshow.com/movies/chennai/.../ET00123456` |
-| `BMS_DATES` | Dates to monitor (YYYYMMDD, comma-separated). Leave empty to auto-detect from URL. | `20260318,20260319` |
-| `BMS_THEATRE` | Filter by theatre name (substring match, comma-separated) | `PVR,IMAX` |
-| `BMS_TIME` | Filter by time period (comma-separated) | `evening,night` |
-
-**Time periods:** `morning` (6–12), `afternoon` (12–16), `evening` (16–19), `night` (19–24)
-
-### 4. Trigger the workflow
-
-Go to **Actions → BMS Ticket Checker** and click **Run workflow**, or wait for it to run automatically every 30 minutes.
-
-## Local Usage
-
-Requires Python 3.14+ and [uv](https://docs.astral.sh/uv/).
+### 1. Pre-run the Brave Browser
+Before running the scraping or booking scripts, you **must** start the Brave browser with the remote debugging port exposed. Open your terminal and run:
 
 ```bash
-uv sync --frozen
-
-export BMS_URL="https://in.bookmyshow.com/movies/chennai/.../ET00123456"
-export BMS_DATES="20260318,20260319"
-export BMS_THEATRE="PVR"
-export BMS_TIME="evening,night"
-export RESEND_API_KEY="re_..."
-export RESEND_TO_EMAIL="you@example.com"
-export RESEND_TO_EMAIL="python@resend.dev"
-
-uv run main.py
+brave-browser --remote-debugging-port=9222
 ```
 
-## Notifications
+Leave this browser window open. Make sure you log into BookMyShow manually in this browser window first if you haven't already.
 
-You'll receive an email when:
-- A new showtime is added
-- A date opens for booking
-- Seat availability changes (e.g. sold out → available)
+### 2. Run the Scripts
+Once the browser is running and connected to port `9222`, you can safely start the scripts.
 
-Emails show a summary of what changed and the current status of all monitored shows, grouped by theatre.
+To run the standalone scraper daemon (which monitors for unblocked seats):
+```bash
+python3 bms_scraper.py --event <EVENT_ID> --venue <VENUE_CODE> --session <SESSION_ID>
+```
+
+To run the automated checkout script directly for testing:
+```bash
+python3 book_seats.py <URL> <SEAT_IDS> <NUM_SEATS>
+```
